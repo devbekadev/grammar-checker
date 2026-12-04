@@ -280,11 +280,19 @@
             body: JSON.stringify({ text, mode: requestedMode }),
             signal: AbortSignal.timeout(35000),
           });
+          const contentType = response.headers.get("content-type") || "";
+          if (!contentType.toLowerCase().includes("application/json")) {
+            throw new Error(
+              `The grammar API returned a non-JSON response (HTTP ${response.status}). Run the Node app with "npm start"; static previews and GitHub Pages cannot run the API.`,
+            );
+          }
           let result;
           try {
             result = await response.json();
           } catch {
-            throw new Error("The server returned an invalid response. Please try again.");
+            throw new Error(
+              `The grammar API returned invalid JSON (HTTP ${response.status}). Restart the Node app with "npm start" and try again.`,
+            );
           }
           if (!response.ok) {
             throw new Error(result.error || "The grammar check could not be completed.");
@@ -321,7 +329,9 @@
         } catch (error) {
           status.textContent = error.name === "TimeoutError"
             ? "The check took too long. Please try again."
-            : error.message || "Something went wrong. Please try again.";
+            : error instanceof TypeError
+              ? 'Could not reach the grammar API. Start the Node app with "npm start" and try again.'
+              : error.message || "Something went wrong. Please try again.";
           status.className = "status error";
         } finally {
           checkButton.disabled = false;

@@ -8,6 +8,8 @@ ClearType is an AI-powered writing assistant with proofreading, professional, fr
 2. Set `OPENROUTER_API_KEY` in your shell to a newly rotated OpenRouter key. For PowerShell, use `$env:OPENROUTER_API_KEY = "your-key"`.
 3. Run `npm start` and open <http://localhost:3000>.
 
+Open the app through the Node server, not VS Code Live Server or a static host. Static hosts such as GitHub Pages cannot run the `/api/check` backend; deploy `server.js` to a Node-capable host to use the checker online.
+
 You can optionally set `OPENROUTER_MODEL` (defaults to `openai/gpt-4o-mini`) and `PORT` (defaults to `3000`). Do not put a real API key in client-side code or commit it to source control.
 
 Run the automated server/API contract tests with `npm test`. The API limits input to 10,000 characters and applies a per-IP limit of 30 checks per minute to help protect your OpenRouter usage.
