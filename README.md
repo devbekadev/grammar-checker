@@ -13,3 +13,9 @@ Open the app through the Node server, not VS Code Live Server or a static host. 
 You can optionally set `OPENROUTER_MODEL` (defaults to `openai/gpt-4o-mini`) and `PORT` (defaults to `3000`). Do not put a real API key in client-side code or commit it to source control.
 
 Run the automated server/API contract tests with `npm test`. The API limits input to 10,000 characters and applies a per-IP limit of 30 checks per minute to help protect your OpenRouter usage.
+
+## Deploy online
+
+The included `render.yaml` configures a Node web service for Render. In Render, create a new Blueprint from this GitHub repository and deploy it. Add a newly rotated `OPENROUTER_API_KEY` when prompted or in the service's Environment settings; never put the key in this repository. Once deployed, open the service URL and check `/health` returns `{"ok":true}`.
+
+The free Render plan may spin down after inactivity, so its first request can take a little longer. GitHub Pages cannot host the Node API.
