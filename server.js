@@ -51,7 +51,8 @@ async function readJsonBody(request) {
 }
 
 async function checkGrammar(text, mode, { apiKey, model, appUrl, fetchImpl, port }) {
-  if (!apiKey) {
+  const configuredApiKey = typeof apiKey === "string" ? apiKey.trim() : "";
+  if (!configuredApiKey || configuredApiKey === "replace_with_your_rotated_key") {
     const error = new Error("Set OPENROUTER_API_KEY on the server to enable grammar checks.");
     error.statusCode = 503;
     throw error;
@@ -60,7 +61,7 @@ async function checkGrammar(text, mode, { apiKey, model, appUrl, fetchImpl, port
   const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${configuredApiKey}`,
       "Content-Type": "application/json",
       "HTTP-Referer": appUrl || `http://localhost:${port}`,
       "X-Title": "ClearType Grammar Checker",

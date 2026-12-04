@@ -136,15 +136,17 @@ test("rejects malformed, empty, oversized, and unsupported requests", async () =
 });
 
 test("returns a clear configuration error when the API key is missing", async () => {
-  await withServer({ apiKey: "" }, async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/api/check`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: "A sentence." }),
+  for (const apiKey of ["", "replace_with_your_rotated_key"]) {
+    await withServer({ apiKey }, async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/api/check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: "A sentence." }),
+      });
+      assert.equal(response.status, 503);
+      assert.match((await response.json()).error, /OPENROUTER_API_KEY/);
     });
-    assert.equal(response.status, 503);
-    assert.match((await response.json()).error, /OPENROUTER_API_KEY/);
-  });
+  }
 });
 
 test("reports invalid upstream response data instead of returning success-shaped output", async () => {
