@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f8f6">
+    <meta name="description" content="A thoughtful AI grammar checker for clear, confident writing.">
+    <title>ClearType — Write with confidence</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #202820;
+        --muted: #788078;
+        --line: #e6e9e3;
+        --paper: #fff;
+        --canvas: #f7f8f6;
+        --green: #2f704b;
+        --green-dark: #245c3b;
+        --green-light: #edf5ef;
+        --serif: Georgia, "Times New Roman", serif;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 0; background: var(--canvas); color: var(--ink); }
+      button, textarea { font: inherit; }
+      button { cursor: pointer; }
+
+      .topbar {
+        height: 72px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 max(6vw, calc((100vw - 1200px) / 2));
+        border-bottom: 1px solid var(--line);
+        background: rgba(255, 255, 255, .76);
+      }
+      .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.03em; }
+      .brand-mark {
+        width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px;
+        background: var(--green); color: white; font-family: var(--serif); font-size: 19px; font-weight: 400;
+      }
+      .top-note { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+      .sparkle { color: var(--green); font-size: 16px; }
+
+      main { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 62px 0 76px; }
+      .intro { max-width: 650px; margin: 0 auto 34px; text-align: center; }
+      .eyebrow { margin: 0 0 13px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+      h1 { margin: 0; font-family: var(--serif); font-size: clamp(38px, 5vw, 56px); font-weight: 400; letter-spacing: -.045em; line-height: 1.08; }
+      .intro p:last-child { margin: 15px auto 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+
+      .workspace { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 18px 55px rgba(34, 52, 38, .055); }
+      .pane { min-width: 0; }
+      .pane + .pane { border-left: 1px solid var(--line); }
+      .pane-head { height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 0 22px; border-bottom: 1px solid var(--line); }
+      .pane-label { color: #687168; font-size: 11px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+      .count { color: #9aa198; font-size: 11px; }
+      .head-actions, .result-actions { display: flex; align-items: center; gap: 8px; }
+      .text-button { padding: 5px 0; border: 0; background: transparent; color: var(--green); font-size: 11px; font-weight: 600; }
+      .text-button:hover:not(:disabled) { color: var(--green-dark); text-decoration: underline; }
+      .text-button:disabled { cursor: default; opacity: .45; }
+      textarea { display: block; width: 100%; min-height: 290px; resize: vertical; padding: 22px; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 14px; line-height: 1.85; }
+      textarea::placeholder { color: #a1a79f; }
+      .output { min-height: 290px; padding: 22px; color: #4a544b; font-size: 14px; line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .output.empty { color: #a1a79f; }
+      .input-options { min-height: 49px; display: flex; align-items: center; gap: 9px; padding: 0 20px; border-top: 1px solid var(--line); }
+      .input-options label { color: #828b82; font-size: 11px; }
+      .input-options select { max-width: 150px; padding: 6px 26px 6px 9px; border: 1px solid var(--line); border-radius: 6px; background: white; color: #465046; font-size: 11px; }
+      .word-count { margin-left: auto; color: #9aa198; font-size: 11px; }
+      .pane-foot { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); }
+      .privacy { color: #8b948b; font-size: 11px; }
+      .check-button { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--green); color: #fff; font-size: 12px; font-weight: 650; transition: background .15s, transform .15s; }
+      .check-button:hover:not(:disabled) { background: var(--green-dark); transform: translateY(-1px); }
+      .check-button:disabled { cursor: wait; opacity: .7; }
+      .copy-button { display: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #566056; font-size: 11px; }
+      .copy-button.visible { display: inline-block; }
+      .apply-button { padding: 7px 10px; border: 1px solid #d5e4d8; border-radius: 7px; background: var(--green-light); color: var(--green-dark); font-size: 11px; }
+      .apply-button:disabled { cursor: default; opacity: .5; }
+      .status { min-height: 24px; margin: 12px 2px 0; color: var(--muted); font-size: 12px; }
+      .status.error { color: #a13d32; }
+      .status.success { color: var(--green); }
+
+      .issues-wrap { margin-top: 25px; }
+      .issues-heading { display: flex; align-items: baseline; gap: 9px; margin: 0 0 12px; font-family: var(--serif); font-size: 21px; font-weight: 400; }
+      .issue-count { color: var(--muted); font-family: inherit; font-size: 12px; }
+      .issue-list { display: grid; gap: 9px; }
+      .issue { padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+      .issue-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px; font-size: 13px; line-height: 1.6; }
+      .issue-original { color: #a34a3d; text-decoration: line-through; text-decoration-color: #d7a29b; }
+      .issue-arrow { color: #9aa198; }
+      .issue-correction { color: var(--green-dark); font-weight: 600; }
+      .issue-explanation { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .empty-issues { padding: 17px; border: 1px solid #dfe9e1; border-radius: 10px; background: #f3f8f4; color: #4b6953; font-size: 13px; }
+      .footer { margin-top: 30px; text-align: center; color: #a0a69e; font-size: 11px; }
+      .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.45); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      :focus-visible { outline: 3px solid #91b99d; outline-offset: 3px; }
+
+      @media (max-width: 700px) {
+        .topbar { height: 62px; padding: 0 20px; }
+        main { width: min(100% - 28px, 540px); padding-top: 42px; }
+        .intro { margin-bottom: 25px; }
+        .intro p:last-child { font-size: 13px; }
+        .workspace { grid-template-columns: 1fr; }
+        .pane + .pane { border-top: 1px solid var(--line); border-left: 0; }
+        textarea, .output { min-height: 210px; }
+        .top-note { font-size: 10px; }
+        .pane-head { padding: 0 16px; }
+        .input-options { padding: 0 16px; }
+      }
+      @media (max-width: 400px) {
+        .top-note { display: none; }
+        .privacy { max-width: 120px; line-height: 1.45; }
+        textarea, .output { padding: 18px 16px; }
+        .head-actions { gap: 5px; }
+        .text-button { font-size: 10px; }
+        .result-actions { gap: 5px; }
+        .copy-button, .apply-button { padding: 7px 8px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">C</span> ClearType</div>
+      <div class="top-note"><span class="sparkle" aria-hidden="true">✳</span> Thoughtful writing, made clearer</div>
+    </header>
+
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Your writing, refined</p>
+        <h1 id="page-title">Say it clearly.<br>Say it confidently.</h1>
+        <p>Catch grammar and spelling slips while keeping your voice unmistakably yours.</p>
+      </section>
+
+      <section class="workspace" aria-label="Grammar checker">
+        <div class="pane">
+          <div class="pane-head">
+            <label class="pane-label" for="source-text">Your text</label>
+            <div class="head-actions">
+              <button class="text-button" id="sample-button" type="button">Try example</button>
+              <button class="text-button" id="clear-button" type="button" disabled>Clear</button>
+              <span class="count" id="char-count">0 / 10,000</span>
+            </div>
+          </div>
+          <textarea id="source-text" maxlength="10000" placeholder="Paste or type something you'd like to polish…" spellcheck="true"></textarea>
+          <div class="input-options">
+            <label for="writing-mode">Writing style</label>
+            <select id="writing-mode">
+              <option value="proofread">Proofread</option>
+              <option value="professional">Professional</option>
+              <option value="friendly">Friendly</option>
+              <option value="concise">Concise</option>
+            </select>
+            <span class="word-count" id="word-count">0 words</span>
+          </div>
+          <div class="pane-foot">
+            <span class="privacy">Only sent to AI when checked · Ctrl/⌘ + Enter</span>
+            <button class="check-button" id="check-button" type="button">
+              <span id="button-label">Check grammar</span>
+            </button>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-head">
+            <span class="pane-label" id="result-label">Polished version</span>
+            <div class="result-actions">
+              <button class="apply-button" id="apply-button" type="button" disabled>Use this version</button>
+              <button class="copy-button" id="copy-button" type="button">Copy text</button>
+            </div>
+          </div>
+          <div class="output empty" id="corrected-text" aria-live="polite">Your corrected text will appear here.</div>
+          <div class="pane-foot">
+            <span class="privacy" id="result-note">Your meaning and tone stay yours.</span>
+            <span aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <section class="issues-wrap" aria-labelledby="issues-heading">
+        <h2 class="issues-heading" id="issues-heading">What changed <span class="issue-count" id="issue-count"></span></h2>
+        <div class="issue-list" id="issue-list">
+          <div class="empty-issues">Your grammar notes will show up here after a check.</div>
+        </div>
+      </section>
+      <footer class="footer">Powered by AI · Always give your writing one last read</footer>
+    </main>
+
+    <script>
+      const sourceText = document.getElementById("source-text");
+      const charCount = document.getElementById("char-count");
+      const wordCount = document.getElementById("word-count");
+      const writingMode = document.getElementById("writing-mode");
+      const sampleButton = document.getElementById("sample-button");
+      const clearButton = document.getElementById("clear-button");
+      const checkButton = document.getElementById("check-button");
+      const buttonLabel = document.getElementById("button-label");
+      const correctedText = document.getElementById("corrected-text");
+      const copyButton = document.getElementById("copy-button");
+      const applyButton = document.getElementById("apply-button");
+      const status = document.getElementById("status");
+      const issueCount = document.getElementById("issue-count");
+      const issueList = document.getElementById("issue-list");
+      let lastCheckedInput = null;
+      let lastCheckedMode = null;
+
+      function updateEditorDetails() {
+        charCount.textContent = `${sourceText.value.length.toLocaleString()} / 10,000`;
+        const words = sourceText.value.trim().match(/\S+/g);
+        const count = words ? words.length : 0;
+        wordCount.textContent = `${count.toLocaleString()} ${count === 1 ? "word" : "words"}`;
+        clearButton.disabled = sourceText.value.length === 0;
+        applyButton.disabled =
+          lastCheckedInput === null ||
+          sourceText.value !== lastCheckedInput ||
+          writingMode.value !== lastCheckedMode;
+      }
+
+      function announceEditorChange() {
+        updateEditorDetails();
+        if (lastCheckedInput !== null) {
+          if (applyButton.disabled) {
+            status.textContent = "Your text or writing style changed. Check again to update this result.";
+            status.className = "status";
+          } else {
+            status.textContent = "Your current text matches the latest check.";
+            status.className = "status success";
+          }
+        }
+      }
+
+      sourceText.addEventListener("input", announceEditorChange);
+      writingMode.addEventListener("change", announceEditorChange);
+
+      sampleButton.addEventListener("click", () => {
+        sourceText.value = "The team have finish the presentation, but their manager don't like the result.";
+        updateEditorDetails();
+        sourceText.focus();
+        status.textContent = "Example loaded. Choose a writing style and check it.";
+        status.className = "status";
+      });
+
+      clearButton.addEventListener("click", () => {
+        sourceText.value = "";
+        updateEditorDetails();
+        sourceText.focus();
+        status.textContent = "Text cleared.";
+        status.className = "status";
+      });
+
+      async function checkText() {
+        if (checkButton.disabled) return;
+        const text = sourceText.value;
+        if (!text.trim()) {
+          status.textContent = "Add some text first, and we'll take a look.";
+          status.className = "status error";
+          sourceText.focus();
+          return;
+        }
+        const requestedMode = writingMode.value;
+
+        checkButton.disabled = true;
+        buttonLabel.textContent = "Checking…";
+        const spinner = document.createElement("span");
+        spinner.className = "spinner";
+        spinner.setAttribute("aria-hidden", "true");
+        checkButton.prepend(spinner);
+        status.textContent = "Looking over your writing…";
+        status.className = "status";
+
+        try {
+          const response = await fetch("/api/check", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, mode: requestedMode }),
+            signal: AbortSignal.timeout(35000),
+          });
+          let result;
+          try {
+            result = await response.json();
+          } catch {
+            throw new Error("The server returned an invalid response. Please try again.");
+          }
+          if (!response.ok) {
+            throw new Error(result.error || "The grammar check could not be completed.");
+          }
+          if (
+            !result ||
+            typeof result.correctedText !== "string" ||
+            !Array.isArray(result.issues) ||
+            result.issues.some(
+              (issue) =>
+                !issue ||
+                typeof issue.original !== "string" ||
+                typeof issue.correction !== "string" ||
+                typeof issue.explanation !== "string",
+            )
+          ) {
+            throw new Error("The server returned an unexpected result. Please try again.");
+          }
+
+          correctedText.textContent = result.correctedText;
+          correctedText.classList.remove("empty");
+          copyButton.classList.add("visible");
+          renderIssues(result.issues);
+          lastCheckedInput = text;
+          lastCheckedMode = requestedMode;
+          updateEditorDetails();
+          const editorChanged = sourceText.value !== text || writingMode.value !== requestedMode;
+          status.textContent = editorChanged
+            ? "Check complete for the submitted text and style. Your current editor has changed."
+            : result.issues.length
+              ? `Found ${result.issues.length} ${result.issues.length === 1 ? "suggestion" : "suggestions"}.`
+              : "Looking good — no grammar issues found.";
+          status.className = editorChanged ? "status" : "status success";
+        } catch (error) {
+          status.textContent = error.name === "TimeoutError"
+            ? "The check took too long. Please try again."
+            : error.message || "Something went wrong. Please try again.";
+          status.className = "status error";
+        } finally {
+          checkButton.disabled = false;
+          buttonLabel.textContent = "Check grammar";
+          spinner.remove();
+        }
+      }
+
+      checkButton.addEventListener("click", checkText);
+
+      sourceText.addEventListener("keydown", (event) => {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+          event.preventDefault();
+          checkText();
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(correctedText.textContent);
+          copyButton.textContent = "Copied!";
+          setTimeout(() => { copyButton.textContent = "Copy text"; }, 1600);
+        } catch {
+          status.textContent = "Couldn't access the clipboard. Select and copy the corrected text instead.";
+          status.className = "status error";
+        }
+      });
+
+      applyButton.addEventListener("click", () => {
+        if (applyButton.disabled) return;
+        sourceText.value = correctedText.textContent;
+        updateEditorDetails();
+        sourceText.focus();
+        status.textContent = "Correction added to your text. Check again if you'd like another pass.";
+        status.className = "status";
+      });
+
+      function renderIssues(issues) {
+        issueCount.textContent = issues.length ? `· ${issues.length}` : "";
+        issueList.replaceChildren();
+
+        if (!issues.length) {
+          const message = document.createElement("div");
+          message.className = "empty-issues";
+          message.textContent = "Nothing to fix — your text reads well as it is.";
+          issueList.append(message);
+          return;
+        }
+
+        for (const issue of issues) {
+          const card = document.createElement("article");
+          card.className = "issue";
+          const change = document.createElement("div");
+          change.className = "issue-change";
+          const original = document.createElement("span");
+          original.className = "issue-original";
+          original.textContent = issue.original;
+          const arrow = document.createElement("span");
+          arrow.className = "issue-arrow";
+          arrow.textContent = "→";
+          arrow.setAttribute("aria-hidden", "true");
+          const correction = document.createElement("span");
+          correction.className = "issue-correction";
+          correction.textContent = issue.correction;
+          const explanation = document.createElement("p");
+          explanation.className = "issue-explanation";
+          explanation.textContent = issue.explanation;
+          change.append(original, arrow, correction);
+          card.append(change, explanation);
+          issueList.append(card);
+        }
+      }
+
+      updateEditorDetails();
+    </script>
+  </body>
+</html>
