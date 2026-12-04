@@ -5,7 +5,7 @@ ClearType is an AI-powered writing assistant with proofreading, professional, fr
 ## Run locally
 
 1. Use Node.js 18 or newer.
-2. Set `OPENROUTER_API_KEY` in your shell to a newly rotated OpenRouter key. For PowerShell, use `$env:OPENROUTER_API_KEY = "your-key"`.
+2. Copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` in `.env` to a newly rotated key. `.env` is ignored by Git. Alternatively, set the key in your shell; for PowerShell, use `$env:OPENROUTER_API_KEY = "your-key"`.
 3. Run `npm start` and open <http://localhost:3000>.
 
 Open the app through the Node server, not VS Code Live Server or a static host. Static hosts such as GitHub Pages cannot run the `/api/check` backend; deploy `server.js` to a Node-capable host to use the checker online.

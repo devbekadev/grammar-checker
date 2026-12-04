@@ -1,6 +1,28 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
 const { test } = require("node:test");
-const { createServer } = require("../server");
+const { createServer, loadEnvFile } = require("../server");
+
+test("loads local .env values without overriding shell environment values", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "cleartype-env-"));
+  const envFile = path.join(tempDir, ".env");
+  const localName = `CLEARTYPE_LOCAL_ENV_${process.pid}`;
+  const shellName = `CLEARTYPE_SHELL_ENV_${process.pid}`;
+  process.env[shellName] = "shell-value";
+
+  try {
+    fs.writeFileSync(envFile, `${localName}=local-value\n${shellName}=file-value\n`);
+    loadEnvFile(envFile);
+    assert.equal(process.env[localName], "local-value");
+    assert.equal(process.env[shellName], "shell-value");
+  } finally {
+    delete process.env[localName];
+    delete process.env[shellName];
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
 
 async function withServer(options, run) {
   const server = createServer(options);

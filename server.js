@@ -124,6 +124,40 @@ async function checkGrammar(text, mode, { apiKey, model, appUrl, fetchImpl, port
   };
 }
 
+function loadEnvFile(filePath = path.join(__dirname, ".env")) {
+  let contents;
+  try {
+    contents = fs.readFileSync(filePath, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+
+  for (const [index, line] of contents.split(/\r?\n/).entries()) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+
+    const match = trimmed.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
+    if (!match) {
+      throw new Error(`Invalid .env entry on line ${index + 1}.`);
+    }
+
+    const [, name] = match;
+    if (Object.hasOwn(process.env, name)) continue;
+
+    let value = match[2].trim();
+    if (value.startsWith('"') || value.startsWith("'")) {
+      if (value.length < 2 || value.at(-1) !== value[0]) {
+        throw new Error(`Invalid .env value on line ${index + 1}.`);
+      }
+      value = value.slice(1, -1);
+    } else {
+      value = value.replace(/\s+#.*$/, "").trimEnd();
+    }
+    process.env[name] = value;
+  }
+}
+
 function createServer(options = {}) {
   const port = Number(options.port || process.env.PORT) || 3000;
   const apiKey = options.apiKey === undefined ? process.env.OPENROUTER_API_KEY : options.apiKey;
@@ -235,10 +269,11 @@ function createServer(options = {}) {
 }
 
 if (require.main === module) {
+  loadEnvFile();
   const port = Number(process.env.PORT) || 3000;
   createServer({ port }).listen(port, () => {
     console.log(`ClearType is running at http://localhost:${port}`);
   });
 }
 
-module.exports = { createServer };
+module.exports = { createServer, loadEnvFile };
